@@ -3,7 +3,7 @@
 //  Using Firebase compat SDK (loaded via CDN)
 // ═══════════════════════════════════════════
 
-const FIREBASE_CONFIG = {
+window.FIREBASE_CONFIG = {
     apiKey: "AIzaSyASN2eoTYzwhdjRhAZLv3QBVrrQUzhu0EE",
     authDomain: "expense-tracker-b672a.firebaseapp.com",
     projectId: "expense-tracker-b672a",
