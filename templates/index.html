@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTracker — Personal Finance Manager</title>
+    <meta name="description"
+        content="Track your personal finances, set budgets, and analyze spending trends with FinTracker.">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#4f46e5">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="{{ url_for('static', filename='js/firebase-config.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</head>
+
+<body>
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="logo">
+                <span class="material-icons-round">account_balance_wallet</span>
+                <h2>FinTracker</h2>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-tab="dashboard">
+                    <span class="material-icons-round">dashboard</span> Dashboard
+                </li>
+                <li data-tab="transactions">
+                    <span class="material-icons-round">receipt_long</span> Transactions
+                </li>
+                <li data-tab="budgets">
+                    <span class="material-icons-round">pie_chart</span> Budgets
+                </li>
+                <li data-tab="recurring">
+                    <span class="material-icons-round">repeat</span> Recurring
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <!-- Dark Mode Toggle -->
+                <div class="dark-mode-toggle" id="dark-mode-toggle" title="Toggle dark mode">
+                    <span class="material-icons-round" id="dark-mode-icon">dark_mode</span>
+                    <span>Dark Mode</span>
+                    <div class="toggle-switch">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+                <!-- Currency Selector -->
+                <div class="currency-selector">
+                    <span class="material-icons-round">currency_exchange</span>
+                    <select id="currency-select">
+                        <option value="USD">$ USD</option>
+                        <option value="INR">₹ INR</option>
+                        <option value="EUR">€ EUR</option>
+                        <option value="GBP">£ GBP</option>
+                        <option value="JPY">¥ JPY</option>
+                    </select>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header">
+                <h1 id="page-title">Dashboard</h1>
+                <div class="header-actions">
+                    <div class="user-badge" id="user-badge" style="display:none;">
+                        <span class="material-icons-round">account_circle</span>
+                        <span id="user-email" class="user-email"></span>
+                    </div>
+                    <button class="btn btn-outline" id="btn-export-csv" title="Export transactions to CSV">
+                        <span class="material-icons-round">download</span> Export CSV
+                    </button>
+                    <button class="btn btn-primary" id="btn-add-transaction">
+                        <span class="material-icons-round">add</span> Add Transaction
+                    </button>
+                    <button class="btn btn-outline" id="btn-signout" title="Sign out" style="display:none;">
+                        <span class="material-icons-round">logout</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- ═══ DASHBOARD ═══ -->
+            <div id="view-dashboard" class="view-section active">
+                <div class="summary-cards">
+                    <div class="card balance-card">
+                        <div class="card-header">
+                            <h3>Total Balance</h3>
+                            <span class="material-icons-round">account_balance</span>
+                        </div>
+                        <h2 id="summary-balance">$0.00</h2>
+                    </div>
+                    <div class="card income-card">
+                        <div class="card-header">
+                            <h3>Total Income</h3>
+                            <span class="material-icons-round">arrow_circle_up</span>
+                        </div>
+                        <h2 id="summary-income">$0.00</h2>
+                    </div>
+                    <div class="card expense-card">
+                        <div class="card-header">
+                            <h3>Total Expenses</h3>
+                            <span class="material-icons-round">arrow_circle_down</span>
+                        </div>
+                        <h2 id="summary-expense">$0.00</h2>
+                    </div>
+                </div>
+
+                <div class="charts-section">
+                    <div class="chart-container card">
+                        <h3>Expenses by Category</h3>
+                        <div class="canvas-wrapper">
+                            <canvas id="categoryPieChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-container card">
+                        <h3>Category Breakdown</h3>
+                        <div class="canvas-wrapper">
+                            <canvas id="categoryBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monthly Trend Chart -->
+                <div class="card monthly-chart-card">
+                    <h3>Monthly Income vs Expenses</h3>
+                    <div class="canvas-wrapper" style="height:260px;">
+                        <canvas id="monthlyLineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ TRANSACTIONS ═══ -->
+            <div id="view-transactions" class="view-section">
+                <!-- Search & Filter Bar -->
+                <div class="filter-bar card">
+                    <div class="filter-row">
+                        <div class="search-wrapper">
+                            <span class="material-icons-round search-icon">search</span>
+                            <input type="text" id="filter-search" placeholder="Search by description or category…">
+                        </div>
+                        <select id="filter-type">
+                            <option value="">All Types</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                        <input type="text" id="filter-category" placeholder="Category…">
+                        <input type="date" id="filter-date-from" title="From date">
+                        <input type="date" id="filter-date-to" title="To date">
+                        <button class="btn btn-outline btn-sm" id="btn-clear-filters">
+                            <span class="material-icons-round">filter_list_off</span> Clear
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card table-card">
+                    <div class="table-container">
+                        <table id="transactions-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Type</th>
+                                    <th class="amount-col">Amount</th>
+                                    <th class="actions-col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions-body">
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div class="pagination-bar" id="pagination-bar"></div>
+                </div>
+            </div>
+
+            <!-- ═══ BUDGETS ═══ -->
+            <div id="view-budgets" class="view-section">
+                <div class="budgets-header">
+                    <div class="month-picker-wrapper">
+                        <span class="material-icons-round">calendar_month</span>
+                        <input type="month" id="budget-month-picker">
+                    </div>
+                    <button class="btn btn-primary" id="btn-add-budget">
+                        <span class="material-icons-round">add</span> Set Budget
+                    </button>
+                </div>
+                <div id="budgets-grid" class="budgets-grid"></div>
+                <div id="budgets-empty" class="empty-state" style="display:none;">
+                    <span class="material-icons-round">pie_chart</span>
+                    <p>No budgets set for this month.</p>
+                    <button class="btn btn-primary" id="btn-add-budget-2">Set Your First Budget</button>
+                </div>
+            </div>
+
+            <!-- ═══ RECURRING ═══ -->
+            <div id="view-recurring" class="view-section">
+                <div class="recurring-header">
+                    <p class="section-desc">Recurring transactions are automatically posted on their scheduled date.</p>
+                    <button class="btn btn-primary" id="btn-add-recurring">
+                        <span class="material-icons-round">add</span> Add Recurring
+                    </button>
+                </div>
+                <div id="recurring-list" class="recurring-list"></div>
+                <div id="recurring-empty" class="empty-state" style="display:none;">
+                    <span class="material-icons-round">repeat</span>
+                    <p>No recurring transactions configured.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         MODALS
+    ═══════════════════════════════════════ -->
+
+    <!-- Add / Edit Transaction Modal -->
+    <div class="modal-overlay" id="add-modal">
+        <div class="modal-content card">
+            <div class="modal-header">
+                <h2 id="modal-title">New Transaction</h2>
+                <button class="icon-btn close-modal" data-modal="add-modal">
+                    <span class="material-icons-round">close</span>
+                </button>
+            </div>
+            <form id="add-transaction-form">
+                <input type="hidden" id="transaction-id" name="id">
+                <div class="form-group type-toggle">
+                    <label class="radio-label">
+                        <input type="radio" name="type" value="income" required>
+                        <span class="radio-btn positive">Income</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="type" value="expense" checked required>
+                        <span class="radio-btn negative">Expense</span>
+                    </label>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="amount">Amount</label>
+                        <input type="number" id="amount" name="amount" min="0.01" step="0.01" required
+                            placeholder="0.00">
+                        <span class="field-error" id="err-amount"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" name="date" required>
+                        <span class="field-error" id="err-date"></span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <input type="text" id="category" name="category" placeholder="E.g., Groceries, Rent, Salary"
+                        required list="category-suggestions">
+                    <datalist id="category-suggestions">
+                        <option value="Food">
+                        <option value="Transport">
+                        <option value="Rent">
+                        <option value="Shopping">
+                        <option value="Entertainment">
+                        <option value="Salary">
+                        <option value="Healthcare">
+                        <option value="Utilities">
+                        <option value="Education">
+                        <option value="Travel">
+                    </datalist>
+                    <span class="field-error" id="err-category"></span>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description (Optional)</label>
+                    <input type="text" id="description" name="description" placeholder="What was this for?">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary close-modal" data-modal="add-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-save-transaction">
+                        <span class="material-icons-round">save</span> Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Budget Modal -->
+    <div class="modal-overlay" id="budget-modal">
+        <div class="modal-content card">
+            <div class="modal-header">
+                <h2>Set Budget</h2>
+                <button class="icon-btn close-modal" data-modal="budget-modal">
+                    <span class="material-icons-round">close</span>
+                </button>
+            </div>
+            <form id="budget-form">
+                <div class="form-group">
+                    <label for="budget-category">Category</label>
+                    <input type="text" id="budget-category" placeholder="e.g. Food" required
+                        list="category-suggestions">
+                </div>
+                <div class="form-group">
+                    <label for="budget-amount">Monthly Limit</label>
+                    <input type="number" id="budget-amount" min="1" step="0.01" placeholder="5000.00" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary close-modal"
+                        data-modal="budget-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Budget</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Recurring Modal -->
+    <div class="modal-overlay" id="recurring-modal">
+        <div class="modal-content card">
+            <div class="modal-header">
+                <h2>Add Recurring Transaction</h2>
+                <button class="icon-btn close-modal" data-modal="recurring-modal">
+                    <span class="material-icons-round">close</span>
+                </button>
+            </div>
+            <form id="recurring-form">
+                <div class="form-group type-toggle">
+                    <label class="radio-label">
+                        <input type="radio" name="r-type" value="income" required>
+                        <span class="radio-btn positive">Income</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="r-type" value="expense" checked required>
+                        <span class="radio-btn negative">Expense</span>
+                    </label>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="r-amount">Amount</label>
+                        <input type="number" id="r-amount" min="0.01" step="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="r-frequency">Frequency</label>
+                        <select id="r-frequency">
+                            <option value="monthly">Monthly</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="daily">Daily</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="r-category">Category</label>
+                        <input type="text" id="r-category" required placeholder="e.g. Rent" list="category-suggestions">
+                    </div>
+                    <div class="form-group">
+                        <label for="r-next-date">Start Date</label>
+                        <input type="date" id="r-next-date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="r-description">Description (Optional)</label>
+                    <input type="text" id="r-description" placeholder="e.g. Monthly rent payment">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary close-modal"
+                        data-modal="recurring-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Recurring</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-content card" style="max-width:400px; text-align:center;">
+            <div class="confirm-icon">
+                <span class="material-icons-round" style="font-size:3rem; color:var(--expense);">warning</span>
+            </div>
+            <h2 style="margin-bottom:.5rem;" id="confirm-title">Delete Transaction?</h2>
+            <p style="color:var(--text-muted); margin-bottom:1.5rem;" id="confirm-msg">This action cannot be undone.</p>
+            <div class="modal-actions" style="justify-content:center;">
+                <button class="btn btn-secondary close-modal" data-modal="confirm-modal">Cancel</button>
+                <button class="btn btn-danger" id="btn-confirm-delete">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>

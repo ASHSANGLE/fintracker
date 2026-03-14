@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — FinTracker</title>
+    <meta name="description" content="Sign in to FinTracker — your personal finance manager.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+
+<body>
+    <!-- Animated background blobs -->
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="auth-wrapper">
+        <!-- Brand panel -->
+        <div class="auth-brand">
+            <div class="brand-logo">
+                <span class="material-icons-round">account_balance_wallet</span>
+            </div>
+            <h1>FinTracker</h1>
+            <p>Your personal finance dashboard — track income, expenses, and budget goals all in one place.</p>
+            <div class="brand-features">
+                <div class="feature-item">
+                    <span class="material-icons-round">pie_chart</span>
+                    <span>Visual spending charts</span>
+                </div>
+                <div class="feature-item">
+                    <span class="material-icons-round">notifications_active</span>
+                    <span>Budget alerts & goals</span>
+                </div>
+                <div class="feature-item">
+                    <span class="material-icons-round">repeat</span>
+                    <span>Recurring transactions</span>
+                </div>
+                <div class="feature-item">
+                    <span class="material-icons-round">download</span>
+                    <span>CSV export</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auth card -->
+        <div class="auth-card">
+            <!-- Tabs -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tab-signin">Sign In</button>
+                <button class="auth-tab" id="tab-signup">Register</button>
+            </div>
+
+            <!-- Toast inside card -->
+            <div id="auth-toast" class="auth-toast" style="display:none;"></div>
+
+            <!-- ── SIGN IN FORM ── -->
+            <form id="signin-form" class="auth-form active">
+                <div class="form-group">
+                    <label for="signin-email">Email address</label>
+                    <div class="input-icon-wrapper">
+                        <span class="material-icons-round">email</span>
+                        <input type="email" id="signin-email" placeholder="you@example.com" required
+                            autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="signin-password">Password</label>
+                        <button type="button" class="forgot-link" id="btn-forgot">Forgot password?</button>
+                    </div>
+                    <div class="input-icon-wrapper">
+                        <span class="material-icons-round">lock</span>
+                        <input type="password" id="signin-password" placeholder="••••••••" required
+                            autocomplete="current-password">
+                        <button type="button" class="toggle-password" data-target="signin-password">
+                            <span class="material-icons-round">visibility</span>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-auth" id="btn-signin">
+                    <span class="btn-text">Sign In</span>
+                    <span class="btn-loader" style="display:none;"><span
+                            class="material-icons-round spin">refresh</span></span>
+                </button>
+            </form>
+
+            <!-- ── REGISTER FORM ── -->
+            <form id="signup-form" class="auth-form">
+                <div class="form-group">
+                    <label for="signup-name">Full Name</label>
+                    <div class="input-icon-wrapper">
+                        <span class="material-icons-round">person</span>
+                        <input type="text" id="signup-name" placeholder="John Doe" required autocomplete="name">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="signup-email">Email address</label>
+                    <div class="input-icon-wrapper">
+                        <span class="material-icons-round">email</span>
+                        <input type="email" id="signup-email" placeholder="you@example.com" required
+                            autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">Password</label>
+                    <div class="input-icon-wrapper">
+                        <span class="material-icons-round">lock</span>
+                        <input type="password" id="signup-password" placeholder="Min 6 characters" required
+                            autocomplete="new-password" minlength="6">
+                        <button type="button" class="toggle-password" data-target="signup-password">
+                            <span class="material-icons-round">visibility</span>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-auth" id="btn-signup">
+                    <span class="btn-text">Create Account</span>
+                    <span class="btn-loader" style="display:none;"><span
+                            class="material-icons-round spin">refresh</span></span>
+                </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="divider"><span>or continue with</span></div>
+
+            <!-- Google Sign In -->
+            <button class="btn-google" id="btn-google">
+                <svg width="20" height="20" viewBox="0 0 48 48">
+                    <path fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                    <path fill="#4285F4"
+                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                    <path fill="#FBBC05"
+                        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                    <path fill="#34A853"
+                        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                </svg>
+                Sign in with Google
+            </button>
+
+            <!-- Dev mode notice (shown when Firebase is not configured) -->
+            <div class="dev-mode-notice" id="dev-mode-notice" style="display:none;">
+                <span class="material-icons-round">warning</span>
+                <div>
+                    <strong>Development Mode</strong><br>
+                    Firebase not configured.
+                    <a href="#" id="btn-dev-continue">Continue without auth →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK (compat) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="{{ url_for('static', filename='js/firebase-config.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,37 @@
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Mac OS
+.DS_Store
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ─── SENSITIVE — NEVER COMMIT THESE ───
+serviceAccountKey.json
+.env
+*.env
+
+# ─── Local database — ephemeral on Render ───
+finance.db
+*.db
+
+# ─── IDE ───
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ─── Python build artifacts ───
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# ─── Logs ───
+*.log
